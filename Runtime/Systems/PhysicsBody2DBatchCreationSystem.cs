@@ -91,12 +91,17 @@ namespace Zori.Entities.Physics2D
                 shapeDef.density = request.density;
             // Shared contact filter from the request's layer-matrix bits. A zero category keeps the
             // everything-default (the batch path's historical behaviour), so a request that sets no bits
-            // collides with everything exactly as before.
+            // collides with everything exactly as before. An empty authored contacts row (contactBits == 0)
+            // would bake contacts = 0, which Box2D's query-vs-shape match ANDs against query.categories and so
+            // makes the shape invisible to EVERY query; the substrate substitutes the shape's own categoryBits
+            // there so a categorized "collides with nothing" shape stays query-visible by its category while
+            // still colliding with no OTHER category (same rationale as PhysicsWorld2DSystem.QueryVisibleContacts).
             if (request.categoryBits != 0ul)
             {
+                var contacts = request.contactBits != 0ul ? request.contactBits : request.categoryBits;
                 var filter = PhysicsShape.ContactFilter.defaultFilter;
                 filter.categories = new PhysicsMask { bitMask = request.categoryBits };
-                filter.contacts = new PhysicsMask { bitMask = request.contactBits };
+                filter.contacts = new PhysicsMask { bitMask = contacts };
                 shapeDef.contactFilter = filter;
             }
             // Trigger + event reporting, identical to the per-entity path in PhysicsWorld2DSystem: isTrigger from
